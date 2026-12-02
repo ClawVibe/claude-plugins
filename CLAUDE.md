@@ -106,7 +106,7 @@ clawcode qr              # runs clawvibe qr inside the container
   Running Tailscale in-container does **not** by itself avoid this — what matters is the *form* of the serve command, wherever it runs. The `clawcrew` Coder template ran Tailscale in-container and still had the broken `--https` form (fixed 2026-07-26). Verify with `tailscale serve status --json`: you want `TCP."8791".TCPForward` + `TerminateTLS`, and **no** `Web` handlers. Watch for a config that persists in tailscaled state and looks correct, but gets clobbered on the next start by a broken line in a `startup_script`/entrypoint.
   `clawvibe setup --apply-tailscale` and `clawvibe qr` both run this check for you.
 - **`CLAWVIBE_HOSTNAME` must be `127.0.0.1`**, not `0.0.0.0`. Tailscale serve binds the Tailscale IP on the plugin port; `0.0.0.0` conflicts. The supervisor sets this in the subprocess env.
-- **Deps are bundled — run `bun run build` after changing source.** `start`/`daemon` run the committed `dist/*.js`, which inline `@modelcontextprotocol/sdk` (self-contained, so a fresh marketplace install needs no `node_modules`). The `dist/` artifacts are committed and **must be rebuilt** (`bun run build`) and re-committed whenever `channel-client.ts`/`gateway-daemon.ts`/`shared/*` change, or the deployed plugin runs stale code. (Historically, a fresh install with no `node_modules` made the MCP server report `status: "failed"` — bundling fixes that.)
+- **Deps are bundled — run `bun run build` after changing source.** `start`/`daemon` run the committed `dist/*.js`, which inline `@modelcontextprotocol/sdk` (self-contained, so a fresh marketplace install needs no `node_modules`). The `dist/` artifacts are committed and **must be rebuilt** (`bun run build`) and re-committed whenever `channel-client.ts`/`gateway-daemon.ts`/`shared/*` change — **and on every version bump**, because `shared/version.ts` inlines `plugin.json` at bundle time (0.1.11 skipped this and its daemon reported 0.1.10; `bun run test:dist` catches it) — or the deployed plugin runs stale code. (Historically, a fresh install with no `node_modules` made the MCP server report `status: "failed"` — bundling fixes that.)
 - **Multi-server token collision (re-auth).** The iOS app stores its device token per *(device, role)*, not per server — so two `operator` servers (e.g. this host gateway + the container SpongeBob) clobber each other's token, and on switch-back the app falls through to its one-time setup/bootstrap token. The daemon therefore **re-authenticates a device from an already-used setup code** (paired bootstrap tokens are kept, not pruned) and re-hands the device token in HelloOk. Without this, reconnect after a server switch gets stuck on "authenticating".
 
 ## Reconnection
@@ -315,6 +315,7 @@ unreadable transcript).
 cd external_plugins/clawvibe
 bun install            # dev only (for typecheck/source runs); runtime uses the bundle
 bun run build          # rebuild dist/ — REQUIRED after editing client/daemon/shared, then commit dist/
+bun run test:dist      # dist/ version == plugin.json — run after any version bump (0.1.11 shipped without this)
 
 # The plugin is bind-mounted into ubuntu-clawcode at /opt/clawvibe-plugin
 # Changes are picked up on restart:
