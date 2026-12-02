@@ -1,6 +1,6 @@
 {
   "name": "clawvibe-channel",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,7 +19,8 @@
     "test:unprompted": "bun test/unprompted.ts",
     "test:multireply": "bun test/multi-reply.ts",
     "test:update": "bun test/update.test.ts",
-    "test:restart": "bun test/agent-restart.test.ts"
+    "test:restart": "bun test/agent-restart.test.ts",
+    "test:dist": "bun test/dist-version.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0"
